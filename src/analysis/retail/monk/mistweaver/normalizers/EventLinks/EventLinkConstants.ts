@@ -1,6 +1,8 @@
 // Renewing Mist
 export const APPLIED_HEAL = 'AppliedHeal';
 export const FORCE_BOUNCE = 'ForceBounce';
+export const NON_CAST_REM_NEAR_CAST = 'NonCastRemNearCast'; // rem applied by something other than a cast close to a rem cast
+export const NON_CAST_REM_NEAR_CAST_BUFFER_MS = 200;
 export const OVERHEAL_BOUNCE = 'OverhealBounce';
 export const BOUNCED = 'Bounced';
 export const FROM_DANCING_MISTS = 'FromDM';

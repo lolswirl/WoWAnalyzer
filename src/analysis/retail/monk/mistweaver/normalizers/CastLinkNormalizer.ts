@@ -18,6 +18,8 @@ import {
 import {
   FROM_MISTY_PEAKS,
   FROM_HARDCAST,
+  APPLIED_HEAL,
+  NON_CAST_REM_NEAR_CAST,
   CAST_BUFFER_MS,
   ENVELOPING_MIST_GOM,
   RENEWING_MIST_GOM,
@@ -171,6 +173,20 @@ export function isFromHardcast(event: AnyEvent): boolean {
 
 export function isBounceTick(event: HealEvent) {
   return HasRelatedEvent(event, OVERHEAL_BOUNCE);
+}
+
+/**
+ * Renewing Mist cast that only pandemic'd the target's existing ReM because there was no one to push it to.
+ * The pandemic is a silent refresh, while a push removes the ReM and reapplies a fresh one,
+ * so a cast with no linked apply on its target is pandemic only.
+ */
+export function isPandemicOnlyRemCast(event: CastEvent): boolean {
+  return !HasRelatedEvent(event, APPLIED_HEAL);
+}
+
+/** A rem not from a cast (bounce, proc) was applied close to this cast and likely took the last open target */
+export function hasNonCastRemNearCast(event: CastEvent): boolean {
+  return HasRelatedEvent(event, NON_CAST_REM_NEAR_CAST);
 }
 
 export function isFromJadeBond(event: ApplyBuffEvent | RefreshBuffEvent) {

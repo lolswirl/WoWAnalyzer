@@ -1,8 +1,18 @@
 import type { JSX } from 'react';
 import SPELLS from 'common/SPELLS';
 import Analyzer, { Options, SELECTED_PLAYER } from 'parser/core/Analyzer';
-import Events, { ApplyBuffEvent, HealEvent, RemoveBuffEvent } from 'parser/core/Events';
-import { isFromRenewingMist } from '../../normalizers/CastLinkNormalizer';
+import Events, { ApplyBuffEvent, CastEvent, HealEvent, RemoveBuffEvent } from 'parser/core/Events';
+import {
+  hasNonCastRemNearCast,
+  isFromRenewingMist,
+  isPandemicOnlyRemCast,
+} from '../../normalizers/CastLinkNormalizer';
+import { NON_CAST_REM_NEAR_CAST_BUFFER_MS } from '../../normalizers/EventLinks/EventLinkConstants';
+import { formatPercentage } from 'common/format';
+import Statistic from 'parser/ui/Statistic';
+import STATISTIC_CATEGORY from 'parser/ui/STATISTIC_CATEGORY';
+import STATISTIC_ORDER from 'parser/ui/STATISTIC_ORDER';
+import BoringSpellValueText from 'parser/ui/BoringSpellValueText';
 import { explanationAndDataSubsection } from 'interface/guide/components/ExplanationRow';
 import { TALENTS_MONK } from 'common/TALENTS';
 import { SpellLink } from 'interface';
@@ -24,6 +34,9 @@ class RenewingMist extends Analyzer {
   totalAbsorbs = 0;
   gustsHealing = 0;
   healingHits = 0;
+  casts = 0;
+  pandemicOnlyCasts = 0;
+  unavoidablePandemicOnlyCasts = 0;
   protected vivify!: Vivify;
   protected remGraph!: REMGraph;
 
@@ -45,6 +58,22 @@ class RenewingMist extends Analyzer {
       Events.removebuff.by(SELECTED_PLAYER).spell(SPELLS.RENEWING_MIST_HEAL),
       this.onRemoveRem,
     );
+    this.addEventListener(
+      Events.cast.by(SELECTED_PLAYER).spell(SPELLS.RENEWING_MIST_CAST),
+      this.onCast,
+    );
+  }
+
+  onCast(event: CastEvent) {
+    this.casts += 1;
+    if (!isPandemicOnlyRemCast(event)) {
+      return;
+    }
+    if (hasNonCastRemNearCast(event)) {
+      this.unavoidablePandemicOnlyCasts += 1;
+    } else {
+      this.pandemicOnlyCasts += 1;
+    }
   }
 
   onApplyRem(event: ApplyBuffEvent) {
@@ -111,6 +140,39 @@ class RenewingMist extends Analyzer {
         slimLines
         useThresholds
       />
+    );
+  }
+
+  statistic() {
+    return (
+      <Statistic
+        position={STATISTIC_ORDER.OPTIONAL(1)}
+        size="flexible"
+        category={STATISTIC_CATEGORY.GENERAL}
+        tooltip={
+          <>
+            <div>
+              Casts on a target that already had <SpellLink spell={SPELLS.RENEWING_MIST_CAST} />{' '}
+              with no one in range to jump to, so it only refreshed the duration.
+            </div>
+            <div>
+              {this.unavoidablePandemicOnlyCasts} more were not counted because a{' '}
+              <SpellLink spell={SPELLS.RENEWING_MIST_CAST} /> bounce or proc was applied within{' '}
+              {NON_CAST_REM_NEAR_CAST_BUFFER_MS}ms of the cast and likely took the last open target.
+            </div>
+          </>
+        }
+      >
+        <BoringSpellValueText spell={SPELLS.RENEWING_MIST_CAST}>
+          <div>
+            {this.pandemicOnlyCasts} <small>pandemic only casts</small>
+          </div>
+          <div>
+            {formatPercentage(this.pandemicOnlyCasts / (this.casts || 1), 0)}%{' '}
+            <small>of {this.casts} casts</small>
+          </div>
+        </BoringSpellValueText>
+      </Statistic>
     );
   }
 }

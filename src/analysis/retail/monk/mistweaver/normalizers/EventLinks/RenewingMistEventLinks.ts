@@ -13,6 +13,8 @@ import {
   APPLIED_HEAL,
   CAST_BUFFER_MS,
   FORCE_BOUNCE,
+  NON_CAST_REM_NEAR_CAST,
+  NON_CAST_REM_NEAR_CAST_BUFFER_MS,
   BOUNCED,
   MAX_REM_DURATION,
   OVERHEAL_BOUNCE,
@@ -35,6 +37,21 @@ export const RENEWING_MIST_EVENT_LINKS: EventLink[] = [
     referencedEventType: [EventType.Cast],
     forwardBufferMs: CAST_BUFFER_MS,
     backwardBufferMs: CAST_BUFFER_MS,
+  },
+  // link rem cast to nearby rem applications not from a cast (bounces, procs), which can take the last open target
+  {
+    linkRelation: NON_CAST_REM_NEAR_CAST,
+    linkingEventId: [SPELLS.RENEWING_MIST_CAST.id],
+    linkingEventType: [EventType.Cast],
+    referencedEventId: SPELLS.RENEWING_MIST_HEAL.id,
+    referencedEventType: [EventType.ApplyBuff, EventType.RefreshBuff],
+    forwardBufferMs: NON_CAST_REM_NEAR_CAST_BUFFER_MS,
+    backwardBufferMs: NON_CAST_REM_NEAR_CAST_BUFFER_MS,
+    anyTarget: true,
+    maximumLinks: 1,
+    additionalCondition(_linkingEvent, referencedEvent) {
+      return !HasRelatedEvent(referencedEvent, FROM_HARDCAST);
+    },
   },
   //link the remove buff event to cast - aka the Renewing Mist 'push'
   {
